@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: nodejs-demo-service-simple
+  labels:
+    app: nodejs-demo-app-simple
+spec:
+  selector:
+    app: nodejs-demo-app-simple
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+    protocol: TCP
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nodejs-demo-nodeport-simple
+  labels:
+    app: nodejs-demo-app-simple
+spec:
+  selector:
+    app: nodejs-demo-app-simple
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+    nodePort: 30090
+    protocol: TCP
+  type: NodePort

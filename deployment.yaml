@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nodejs-demo-app
+  labels:
+    app: nodejs-demo-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nodejs-demo-app
+  template:
+    metadata:
+      labels:
+        app: nodejs-demo-app
+    spec:
+      containers:
+      - name: nodejs-demo-app
+        image: node:18-alpine
+        ports:
+        - containerPort: 3000
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: PORT
+          value: "3000"
+        command: ["/bin/sh"]
+        args: ["-c", "cd /app && npm install && npm start"]
+        volumeMounts:
+        - name: app-source
+          mountPath: /app
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: app-source
+        configMap:
+          name: nodejs-app-source
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nodejs-app-source
+data:
+  package.json: |
+    {
+      "name": "nodejs-demo-app",
+      "version": "1.0.0",
+      "description": "A simple Node.js demo application for Kubernetes",
+      "main": "index.js",
+      "scripts": {
+        "start": "node index.js",
+        "test": "echo \"Error: no test specified\" && exit 1"
+      },
+      "keywords": ["nodejs", "kubernetes", "demo"],
+      "author": "DevOps Learning",
+      "license": "MIT",
+      "dependencies": {
+        "express": "^4.18.2"
+      }
+    }
+  index.js: |
+    const express = require('express');
+    const app = express();
+    const port = process.env.PORT || 3000;
+    const os = require('os');
+
+    app.get('/', (req, res) => {
+      res.json({
+        message: 'Hello from Node.js Demo App!',
+        hostname: os.hostname(),
+        timestamp: new Date().toISOString(),
+        environment: process.env.NODE_ENV || 'development',
+        version: '1.0.0'
+      });
+    });
+
+    app.get('/health', (req, res) => {
+      res.status(200).json({
+        status: 'healthy',
+        uptime: process.uptime(),
+        timestamp: new Date().toISOString()
+      });
+    });
+
+    app.listen(port, () => {
+      console.log(`App listening at http://localhost:${port}`);
+    });
